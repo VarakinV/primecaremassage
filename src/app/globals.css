@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fffef6;
+  --color-ink: #101010;
+  --color-olive: #585e48;
+  --color-olive-dark: #474c3a;
+  --color-olive-deep: #33372b;
+  --color-sage: #eff2e7;
+  --color-sand: #f5efe6;
+  --color-gold: #b98a3e;
+  --color-muted: #66665e;
+  --color-line: #e4e3d6;
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+:root {
+  --background: var(--color-cream);
+  --foreground: var(--color-ink);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-olive);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-olive);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .section-shell {
+    padding-block: clamp(4.5rem, 9vw, 7.5rem);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.35rem + 2.1vw, 2.875rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .prose-lead {
+    font-size: clamp(1.05rem, 1rem + 0.2vw, 1.15rem);
+    line-height: 1.75;
+  }
+}
