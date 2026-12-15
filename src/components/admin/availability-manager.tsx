@@ -119,7 +119,7 @@ export function AvailabilityManager({
                 </div>
 
                 {dayWindows.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted">Closed â€” no time windows set.</p>
+                  <p className="mt-3 text-sm text-muted">Closed — no time windows set.</p>
                 ) : (
                   <div className="mt-3 space-y-2">
                     {dayWindows.map(({ window }) => (
