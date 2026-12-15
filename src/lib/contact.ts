@@ -23,7 +23,6 @@ export const contactSchema = z.object({
     .trim()
     .min(10, "Please tell us a little more (at least 10 characters)")
     .max(2000, "Message is too long (max 2000 characters)"),
-  company: z.string().optional(),
   recaptchaToken: z.string().min(1, "reCAPTCHA token missing. Please try again."),
 });
 

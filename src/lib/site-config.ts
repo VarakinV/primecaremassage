@@ -48,4 +48,4 @@ export const mainNav: NavItem[] = [
   { label: "Contact", href: "/contact" },
 ];
 
-export const bookingHref = "/contact";
+export const bookingHref = "/book";

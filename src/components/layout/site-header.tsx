@@ -1,16 +1,21 @@
 "use client";
 
-import { CalendarCheck, Menu, Phone, X } from "lucide-react";
+import { CalendarCheck, Menu, Phone, UserRound, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Container } from "@/components/ui/container";
+import { useSession } from "@/lib/auth/client";
 import { bookingHref, mainNav, siteConfig } from "@/lib/site-config";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const signedIn = Boolean(session);
+  const accountHref = signedIn ? "/portal" : "/login";
+  const accountLabel = signedIn ? "My Account" : "Sign in";
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -95,6 +100,14 @@ export function SiteHeader() {
             </a>
 
             <Link
+              href={accountHref}
+              className="hidden items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/10 md:inline-flex"
+            >
+              <UserRound className="h-4 w-4" aria-hidden />
+              {accountLabel}
+            </Link>
+
+            <Link
               href={bookingHref}
               className="hidden items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-sage sm:inline-flex"
             >
@@ -155,6 +168,14 @@ export function SiteHeader() {
               <Phone className="h-5 w-5" aria-hidden />
               {siteConfig.contact.phoneDisplay}
             </a>
+            <Link
+              href={accountHref}
+              onClick={closeMenu}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-olive px-5 py-3.5 text-base font-semibold text-white"
+            >
+              <UserRound className="h-5 w-5" aria-hidden />
+              {accountLabel}
+            </Link>
             <a
               href={siteConfig.contact.emailHref}
               className="text-center text-sm text-white/70 underline-offset-4 hover:text-white hover:underline"

@@ -59,19 +59,12 @@ export async function submitContactForm(
   _prevState: ContactFormState,
   formData: FormData,
 ): Promise<ContactFormState> {
-  // Honeypot: silently accept and discard bot submissions.
-  const honeypot = formData.get("company");
-  if (typeof honeypot === "string" && honeypot.trim() !== "") {
-    return { status: "success", message: "Thanks! Your message has been sent." };
-  }
-
   const parsed = contactSchema.safeParse({
     firstName: formData.get("firstName"),
     lastName: formData.get("lastName"),
     email: formData.get("email"),
     phone: formData.get("phone"),
     message: formData.get("message"),
-    company: honeypot ?? undefined,
     recaptchaToken: formData.get("recaptchaToken"),
   });
 

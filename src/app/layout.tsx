@@ -65,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-CA"
       id="top"
+      data-scroll-behavior="smooth"
       className={`${bricolage.variable} ${inter.variable} h-full scroll-pt-24 antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream font-sans text-ink">{children}</body>

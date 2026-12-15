@@ -1,0 +1,1 @@
+ALTER TYPE "EmailNotificationType" ADD VALUE 'BOOKING_UPDATED';

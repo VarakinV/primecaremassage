@@ -83,6 +83,22 @@ export function SiteFooter() {
                   Book Appointment
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/privacy-policy"
+                  className="text-white/80 transition-colors hover:text-white"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms-and-conditions"
+                  className="text-white/80 transition-colors hover:text-white"
+                >
+                  Terms &amp; Conditions
+                </Link>
+              </li>
             </ul>
           </nav>
 
