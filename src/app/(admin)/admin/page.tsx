@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 
 import { AdminBookingCalendar } from "@/components/admin/booking-calendar";
+import { AdminKpiCards } from "@/components/admin/kpi-cards";
 import { requireRole } from "@/lib/modules/auth/guards";
 import { clinicLocalParts, formatTimeInTimeZone } from "@/lib/modules/booking/clinic-time";
 import { listAdminBookings } from "@/lib/modules/booking/bookings";
+import { computeAdminKpis } from "@/lib/modules/booking/kpis";
 import { getClinicSettings, listOperatingHours } from "@/lib/modules/clinic/clinic-config";
 
 export const metadata = {
@@ -35,6 +37,7 @@ async function DashboardData() {
   const ends = hours.map((window) => window.endMinute);
   const dayStartMinute = starts.length > 0 ? Math.min(...starts) : 8 * 60;
   const dayEndMinute = ends.length > 0 ? Math.max(...ends) : 18 * 60;
+  const kpis = computeAdminKpis(bookings, settings.timezone);
 
   return (
     <div className="space-y-5">
@@ -67,6 +70,8 @@ async function DashboardData() {
           };
         })}
       />
+
+      {kpis ? <AdminKpiCards data={kpis} /> : null}
     </div>
   );
 }
