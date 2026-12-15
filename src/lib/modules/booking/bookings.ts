@@ -81,6 +81,51 @@ export async function cancelAdminBooking(bookingId: string, actorUserId: string,
   return cancelBooking({ bookingId, actorUserId, reason, enforceClientPolicy: false });
 }
 
+export async function updateBookingStatus(actorUserId: string, bookingId: string, newStatus: BookingStatus) {
+  if (newStatus === BookingStatus.CANCELLED) {
+    throw new BookingRuleError("Only confirmed, completed, or no-show can be set here.");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: { id: true, status: true },
+    });
+    if (!booking) throw new BookingRuleError("This booking no longer exists.");
+    if (booking.status === BookingStatus.CANCELLED) {
+      throw new BookingRuleError("Cancelled bookings cannot be reopened. Create a new booking instead.");
+    }
+    if (booking.status === newStatus) return { unchanged: true };
+
+    await tx.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: newStatus,
+        statusHistory: {
+          create: {
+            previousStatus: booking.status,
+            newStatus,
+            changedByUserId: actorUserId,
+          },
+        },
+      },
+    });
+
+    await recordAuditEvent(
+      {
+        actorUserId,
+        action: "booking.status_changed",
+        targetType: "Booking",
+        targetId: bookingId,
+        metadata: { from: booking.status, to: newStatus },
+      },
+      tx,
+    );
+
+    return { unchanged: false };
+  });
+}
+
 async function cancelBooking(input: {
   bookingId?: string;
   manageTokenHash?: string;

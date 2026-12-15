@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireAdminForAction, ForbiddenError, UnauthenticatedError } from "@/lib/modules/auth/action-guards";
 import { BookingConflictError, BookingRuleError } from "@/lib/modules/booking/shared";
 import { createAdminBooking } from "@/lib/modules/booking/booking-creation";
-import { cancelAdminBooking, reassignBookingStaff } from "@/lib/modules/booking/bookings";
+import { cancelAdminBooking, reassignBookingStaff, updateBookingStatus } from "@/lib/modules/booking/bookings";
 import { fieldErrorsFromZod } from "@/lib/validation/credentials";
 
 export type AdminBookingActionResult = {
@@ -25,6 +25,7 @@ const createAdminBookingSchema = z.object({
   genderPreference: z.enum(["ANY", "FEMALE", "MALE"]),
 });
 const idSchema = z.uuid("Invalid booking or therapist");
+const statusSchema = z.enum(["CONFIRMED", "COMPLETED", "NO_SHOW"]);
 
 function value(formData: FormData, key: string) {
   const item = formData.get(key);
@@ -45,8 +46,11 @@ function failure(error: unknown): AdminBookingActionResult {
 }
 
 function refreshBookings() {
+  revalidatePath("/admin");
   revalidatePath("/admin/bookings");
   revalidatePath("/admin/audit");
+  revalidatePath("/staff");
+  revalidatePath("/staff/bookings");
   revalidatePath("/account");
 }
 
@@ -105,6 +109,27 @@ export async function cancelAdminBookingAction(formData: FormData): Promise<Admi
       message: result.emailsDelivered
         ? `Booking ${result.bookingNumber} cancelled and emails sent.`
         : `Booking ${result.bookingNumber} cancelled, but one or more emails could not be delivered.`,
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function updateBookingStatusAction(formData: FormData): Promise<AdminBookingActionResult> {
+  try {
+    const actor = await requireAdminForAction();
+    const bookingId = idSchema.safeParse(value(formData, "id"));
+    const status = statusSchema.safeParse(value(formData, "status"));
+    if (!bookingId.success || !status.success) {
+      return { status: "error", message: "Choose a valid status." };
+    }
+    const result = await updateBookingStatus(actor.user.id, bookingId.data, status.data);
+    refreshBookings();
+    return {
+      status: "success",
+      message: result.unchanged
+        ? "This booking already has that status."
+        : `Status updated to ${status.data.toLowerCase().replaceAll("_", " ")}.`,
     };
   } catch (error) {
     return failure(error);

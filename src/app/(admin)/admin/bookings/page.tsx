@@ -13,16 +13,26 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminBookingsPage() {
+export default function AdminBookingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <Suspense fallback={<p className="text-sm text-muted">Loading bookings…</p>}>
-      <BookingsData />
+      <BookingsData searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function BookingsData() {
+async function BookingsData({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireRole(["ADMIN"], "/admin/bookings");
+  const params = await searchParams;
+  const initialCreate = (Array.isArray(params.new) ? params.new[0] : params.new) === "1";
   const [settings, hours, bookings, clients, services] = await Promise.all([
     getClinicSettings(),
     listOperatingHours(),
@@ -35,6 +45,7 @@ async function BookingsData() {
 
   return (
     <BookingsManager
+      initialCreate={initialCreate}
       timezone={settings.timezone}
       minDate={today}
       maxDate={maxDate}

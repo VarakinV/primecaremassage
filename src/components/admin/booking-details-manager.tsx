@@ -4,7 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { cancelAdminBookingAction, reassignBookingStaffAction } from "@/app/(admin)/admin/booking-actions";
+import { cancelAdminBookingAction, reassignBookingStaffAction, updateBookingStatusAction } from "@/app/(admin)/admin/booking-actions";
 import { ActionForm } from "@/components/admin/admin-forms";
 import { useToast } from "@/components/ui/toaster";
 import { inputClass, labelClass } from "@/components/auth/field";
@@ -59,6 +59,21 @@ function formatMoney(value: string) {
   return new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(Number(value));
 }
 
+function statusBadgeClass(status: BookingStatus) {
+  switch (status) {
+    case "CONFIRMED":
+      return "bg-blue-100 text-blue-800";
+    case "COMPLETED":
+      return "bg-green-100 text-green-800";
+    case "CANCELLED":
+      return "bg-orange-100 text-orange-800";
+    case "NO_SHOW":
+      return "bg-red-100 text-red-800";
+    default:
+      return "bg-stone-100 text-muted";
+  }
+}
+
 export function BookingDetailsManager({ booking, staff }: { booking: BookingDetails; staff: BookingStaffOption[] }) {
   const isConfirmed = booking.status === "CONFIRMED";
 
@@ -74,7 +89,7 @@ export function BookingDetailsManager({ booking, staff }: { booking: BookingDeta
           <h1 className="font-display text-2xl font-semibold text-ink">{booking.bookingNumber}</h1>
           <p className="mt-1 text-sm text-muted">{booking.startsAtLabel}</p>
         </div>
-        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${isConfirmed ? "bg-green-100 text-green-800" : booking.status === "CANCELLED" ? "bg-red-100 text-red-800" : "bg-sage text-muted"}`}>
+        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${statusBadgeClass(booking.status)}`}>
           {booking.status.toLowerCase().replaceAll("_", " ")}
         </span>
       </div>
@@ -108,6 +123,10 @@ export function BookingDetailsManager({ booking, staff }: { booking: BookingDeta
           <div className="flex justify-between gap-4 border-t border-line pt-2 text-base"><dt className="font-semibold text-ink">Total</dt><dd className="font-semibold text-ink">{formatMoney(booking.totalCad)}</dd></div>
         </dl>
       </section>
+
+      {booking.status !== "CANCELLED" ? (
+        <BookingStatusControl bookingId={booking.id} status={booking.status} />
+      ) : null}
 
       {isConfirmed ? (
         <section className="mt-5 grid gap-5 lg:grid-cols-2">
@@ -228,3 +247,31 @@ function CancelBookingAction({ bookingId, bookingNumber }: { bookingId: string; 
   );
 }
 
+
+function BookingStatusControl({ bookingId, status }: { bookingId: string; status: BookingStatus }) {
+  const router = useRouter();
+  return (
+    <section className="mt-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
+      <h2 className="font-display text-lg font-semibold text-ink">Appointment status</h2>
+      <p className="mt-1 text-sm text-muted">
+        Mark this appointment as confirmed, completed, or a no-show. Cancellation is handled by the cancel action.
+      </p>
+      <div className="mt-4 max-w-xs">
+        <ActionForm action={updateBookingStatusAction} submitLabel="Update status" onSuccess={() => router.refresh()}>
+          {(fieldErrors) => (
+            <>
+              <input type="hidden" name="id" value={bookingId} />
+              <label htmlFor="booking-status" className={labelClass}>Status</label>
+              <select key={status} id="booking-status" name="status" defaultValue={status} className={inputClass}>
+                <option value="CONFIRMED">Confirmed</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="NO_SHOW">No-show</option>
+              </select>
+              {fieldErrors.status ? <p role="alert" className="mt-1 text-sm text-red-700">{fieldErrors.status}</p> : null}
+            </>
+          )}
+        </ActionForm>
+      </div>
+    </section>
+  );
+}

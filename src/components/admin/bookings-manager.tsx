@@ -47,6 +47,7 @@ export function BookingsManager({
   minDate,
   maxDate,
   bookingConfigured,
+  initialCreate = false,
 }: {
   bookings: AdminBookingRow[];
   clients: ClientOption[];
@@ -55,8 +56,10 @@ export function BookingsManager({
   minDate: string;
   maxDate: string;
   bookingConfigured: boolean;
+  initialCreate?: boolean;
 }) {
-  const [creating, setCreating] = useState(false);
+  const router = useRouter();
+  const [creating, setCreating] = useState(initialCreate);
   const [statusFilter, setStatusFilter] = useState("all");
   const [clientQuery, setClientQuery] = useState("");
   const [serviceQuery, setServiceQuery] = useState("");
@@ -81,6 +84,11 @@ export function BookingsManager({
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function closeCreate() {
+    setCreating(false);
+    if (initialCreate) router.replace("/admin/bookings");
+  }
 
   return (
     <div>
@@ -125,7 +133,6 @@ export function BookingsManager({
           >
             <option value="all">All statuses</option>
             <option value="CONFIRMED">Confirmed</option>
-            <option value="PENDING">Pending</option>
             <option value="CANCELLED">Cancelled</option>
             <option value="COMPLETED">Completed</option>
             <option value="NO_SHOW">No-show</option>
@@ -207,15 +214,15 @@ export function BookingsManager({
         <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
       </div>
 
-      <Modal open={creating} onClose={() => setCreating(false)} title="New booking">
+      <Modal open={creating} onClose={closeCreate} title="New booking">
         <AdminBookingForm
           clients={clients}
           services={services}
           timezone={timezone}
           minDate={minDate}
           maxDate={maxDate}
-          onSuccess={() => setCreating(false)}
-          onCancel={() => setCreating(false)}
+          onSuccess={closeCreate}
+          onCancel={closeCreate}
         />
       </Modal>
     </div>
@@ -413,7 +420,16 @@ function formatMoney(value: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "CONFIRMED") return "bg-green-100 text-green-800";
-  if (status === "CANCELLED") return "bg-red-100 text-red-800";
-  return "bg-sage text-muted";
+  switch (status) {
+    case "CONFIRMED":
+      return "bg-blue-100 text-blue-800";
+    case "COMPLETED":
+      return "bg-green-100 text-green-800";
+    case "CANCELLED":
+      return "bg-orange-100 text-orange-800";
+    case "NO_SHOW":
+      return "bg-red-100 text-red-800";
+    default:
+      return "bg-stone-100 text-muted";
+  }
 }

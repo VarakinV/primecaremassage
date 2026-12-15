@@ -1,62 +1,72 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+
+import { AdminBookingCalendar } from "@/components/admin/booking-calendar";
+import { requireRole } from "@/lib/modules/auth/guards";
+import { clinicLocalParts, formatTimeInTimeZone } from "@/lib/modules/booking/clinic-time";
+import { listAdminBookings } from "@/lib/modules/booking/bookings";
+import { getClinicSettings, listOperatingHours } from "@/lib/modules/clinic/clinic-config";
+
+export const metadata = {
+  title: "Dashboard",
+  robots: { index: false, follow: false },
+};
 
 export default function AdminPage() {
-  const sections = [
-    {
-      href: "/admin/client",
-      title: "Clients",
-      body: "Add client profiles, update contact details, and invite clients to set up an account.",
-    },
-    {
-      href: "/admin/bookings",
-      title: "Bookings",
-      body: "Create appointments, review booking details, and assign or reassign therapists.",
-    },
-    {
-      href: "/admin/services",
-      title: "Services",
-      body: "Create and edit bookable services: duration, price, buffers, category and availability.",
-    },
-    {
-      href: "/admin/service-categories",
-      title: "Service categories",
-      body: "Group services into categories and activate or deactivate a whole group.",
-    },
-    {
-      href: "/admin/staff",
-      title: "Therapists",
-      body: "Add therapists, set their gender and display name, and assign the services they offer.",
-    },
-    {
-      href: "/admin/audit",
-      title: "Audit log",
-      body: "Review who changed services, categories and therapist records, and when.",
-    },
-    {
-      href: "/staff/calendar",
-      title: "My therapist calendar",
-      body: "If you also have a therapist profile, connect your own Google Calendar so your busy times block booking.",
-    },
-  ];
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading calendar…</p>}>
+      <DashboardData />
+    </Suspense>
+  );
+}
+
+async function DashboardData() {
+  await connection();
+  await requireRole(["ADMIN"], "/admin");
+
+  const [settings, hours, bookings] = await Promise.all([
+    getClinicSettings(),
+    listOperatingHours(),
+    listAdminBookings(),
+  ]);
+
+  const today = clinicLocalParts(new Date(), settings.timezone).date;
+  const starts = hours.map((window) => window.startMinute);
+  const ends = hours.map((window) => window.endMinute);
+  const dayStartMinute = starts.length > 0 ? Math.min(...starts) : 8 * 60;
+  const dayEndMinute = ends.length > 0 ? Math.max(...ends) : 18 * 60;
 
   return (
-    <div>
-      <h1 className="font-display text-2xl font-semibold text-ink">Dashboard</h1>
-      <p className="mt-1 text-sm text-muted">
-        Manage the clinic&apos;s booking catalog and therapists. Client booking arrives in the next release.
-      </p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {sections.map((section) => (
-          <Link
-            key={section.href}
-            href={section.href}
-            className="rounded-2xl border border-line bg-white p-6 transition-colors hover:border-olive"
-          >
-            <h2 className="font-semibold text-ink">{section.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{section.body}</p>
-          </Link>
-        ))}
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-display text-2xl font-semibold text-ink">Dashboard</h1>
+        <p className="mt-1 text-sm text-muted">
+          Appointments at a glance. Click an appointment to open it, or add a manual booking.
+        </p>
       </div>
+
+      {/* KPI widgets will be added here. */}
+
+      <AdminBookingCalendar
+        today={today}
+        dayStartMinute={dayStartMinute}
+        dayEndMinute={dayEndMinute}
+        bookings={bookings.map((booking) => {
+          const local = clinicLocalParts(booking.startsAt, settings.timezone);
+          const endLocal = clinicLocalParts(booking.endsAt, settings.timezone);
+          return {
+            id: booking.id,
+            localDate: local.date,
+            startMinute: local.minuteOfDay,
+            endMinute: endLocal.date === local.date ? endLocal.minuteOfDay : 1440,
+            timeLabel: formatTimeInTimeZone(booking.startsAt, settings.timezone),
+            clientName: booking.clientNameSnapshot,
+            serviceName: booking.serviceNameSnapshot,
+            staffName: booking.staffNameSnapshot,
+            status: booking.status,
+          };
+        })}
+      />
     </div>
   );
 }

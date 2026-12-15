@@ -176,6 +176,18 @@ export function AvailabilityManager({
         </p>
         <div className="mt-5">
           <ActionForm
+            key={[
+              settings.leadTimeHours,
+              settings.advanceWindowDays,
+              settings.slotIntervalMinutes,
+              settings.cancellationCutoffHours,
+              settings.manageLinkExpiryMode,
+              settings.manageLinkExpiryDays,
+              settings.onlineBookingEnabled,
+              settings.enableServiceFirst,
+              settings.enablePractitionerFirst,
+              settings.defaultBookingJourney,
+            ].join("|")}
             action={saveBookingPolicyAction}
             submitLabel="Save booking rules"
             onSuccess={() => router.refresh()}
